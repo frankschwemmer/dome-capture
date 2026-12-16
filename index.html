@@ -32,15 +32,26 @@
   .muted { color:var(--muted); }
   .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
 
-  /* ---------------- capture screen ---------------- */
-  #app { position:fixed; inset:0; display:flex; flex-direction:column; }
-  #hud { flex:none; background:var(--panel); padding:calc(var(--sat) + 8px) calc(var(--sar) + 14px) 10px calc(var(--sal) + 14px); z-index:3; }
-  #statusRow { display:flex; align-items:flex-start; gap:10px; }
-  #status { flex:1; font-size:25px; font-weight:700; letter-spacing:-.3px; line-height:1.15; min-height:2.3em; white-space:pre-line; font-variant-numeric:tabular-nums; }
-  #count { font-size:15px; font-weight:600; background:var(--chip); border-radius:10px; padding:4px 9px; white-space:nowrap; font-variant-numeric:tabular-nums; margin-top:2px; }
+  /* ---------------- capture screen (Face ID-style: full-screen camera, scan ring on the canvas, one calm prompt) ---------------- */
+  #app { position:fixed; inset:0; background:#000; overflow:hidden; }
+  #view { position:absolute; inset:0; background:#000; overflow:hidden; }
+  #video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  #overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  #topbar { position:absolute; left:0; right:0; top:0; z-index:3; display:flex; align-items:center; gap:8px;
+    padding:calc(var(--sat) + 8px) calc(var(--sar) + 12px) 6px calc(var(--sal) + 12px); pointer-events:none; }
+  #topbar > * { pointer-events:auto; }
+  #topbar .sp { flex:1; pointer-events:none; }
+  #topbar button { flex:none; }
+  #count { min-width:0; overflow:hidden; text-overflow:ellipsis; font-size:15px; font-weight:600; background:rgba(0,0,0,.45); border-radius:999px; padding:6px 12px; white-space:nowrap; font-variant-numeric:tabular-nums; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
   #count.bump { animation:bump .5s; }
-  @keyframes bump { 0%{background:var(--ok); transform:scale(1.15);} 100%{background:var(--chip); transform:none;} }
-  #sub { font-size:14px; color:#d4d4d8; margin-top:3px; min-height:19px; font-variant-numeric:tabular-nums; }
+  @keyframes bump { 0%{background:rgba(52,199,89,.85); transform:scale(1.08);} 100%{background:rgba(0,0,0,.45); transform:none;} }
+  button.ib { min-height:40px; height:40px; min-width:40px; padding:0 12px; border-radius:999px; background:rgba(0,0,0,.45); font-size:15px; font-weight:600; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+  button.ib[aria-pressed=true] { background:rgba(255,255,255,.88); color:#000; }
+  /* details panel (status, chips, ring bars): hidden unless the "i" button is on */
+  #hud { position:absolute; z-index:3; left:calc(var(--sal) + 10px); right:calc(var(--sar) + 10px); top:calc(var(--sat) + 56px); background:var(--panel); border-radius:16px; padding:10px 12px; max-height:46vh; overflow-y:auto; }
+  #statusRow { display:flex; align-items:flex-start; gap:10px; }
+  #status { flex:1; font-size:17px; font-weight:700; line-height:1.2; white-space:pre-line; font-variant-numeric:tabular-nums; }
+  #sub { font-size:13px; color:#d4d4d8; margin-top:3px; min-height:17px; font-variant-numeric:tabular-nums; }
   #chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .chip { font-size:12.5px; background:var(--chip); border-radius:999px; padding:4px 9px; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .chip b { font-weight:600; }
@@ -54,42 +65,56 @@
   .rb.cur { color:#fff; font-weight:600; }
   .rb.cur .bar { outline:1px solid rgba(255,255,255,.6); }
   .rb.full { color:var(--ok); }
+  /* the one prompt, large and calm, like "Move your head slowly to complete the circle" */
+  #promptBox { position:absolute; z-index:2; left:0; right:0; bottom:calc(var(--sab) + 76px); display:flex; justify-content:center; padding:0 calc(var(--sar) + 20px) 0 calc(var(--sal) + 20px); pointer-events:none; }
+  #prompt { font-size:23px; font-weight:600; letter-spacing:-.2px; line-height:1.25; text-align:center; color:#fff; text-shadow:0 1px 12px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); max-width:520px; min-height:1.25em; transition:opacity .25s; }
+  #prompt.swap { animation:promptIn .32s ease-out; }
+  #prompt.warn { color:#ffd60a; }
+  @keyframes promptIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
 
-  #view { position:relative; flex:1; min-height:0; min-width:0; background:#000; overflow:hidden; }
-  #video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
-  #overlay { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-  #toast { position:absolute; left:50%; top:12px; transform:translateX(-50%); max-width:92%; background:rgba(0,0,0,.78); border-radius:12px; padding:8px 12px; font-size:15px; text-align:center; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast { position:absolute; left:50%; top:calc(var(--sat) + 58px); transform:translateX(-50%); max-width:92%; background:rgba(0,0,0,.72); border-radius:12px; padding:8px 12px; font-size:15px; text-align:center; opacity:0; transition:opacity .2s; pointer-events:none; z-index:4; }
   #toast.show { opacity:1; }
-  #banner { position:absolute; left:12px; right:12px; bottom:12px; background:rgba(10,132,255,.94); border-radius:16px; padding:12px; z-index:2; }
+  #banner { position:absolute; left:12px; right:12px; bottom:calc(var(--sab) + 76px); background:rgba(10,132,255,.94); border-radius:16px; padding:12px; z-index:4; }
   #banner p { margin:0 0 10px; font-size:15px; }
   #banner .row { display:flex; gap:8px; }
   #banner button { flex:1; background:rgba(255,255,255,.22); }
   #banner button.primary { background:#fff; color:#0a63c9; }
 
-  #controls { flex:none; display:flex; align-items:center; justify-content:space-around; gap:10px; background:var(--panel);
-    padding:10px calc(var(--sar) + 14px) calc(var(--sab) + 10px) calc(var(--sal) + 14px); z-index:3; }
-  #controls button.side { width:92px; min-height:52px; }
-  #bShot { width:74px; height:74px; min-height:0; border-radius:50%; padding:0; background:transparent; border:4px solid #fff; position:relative; flex:none; }
-  #bShot::after { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; transition:transform .1s; }
-  #bShot:active::after { transform:scale(.85); }
+  /* optional controls, small and out of the way (capture is automatic) */
+  #controls { position:absolute; z-index:3; left:0; right:0; bottom:0; display:flex; align-items:center; justify-content:space-between;
+    padding:10px calc(var(--sar) + 16px) calc(var(--sab) + 12px) calc(var(--sal) + 16px); pointer-events:none; }
+  #controls > * { pointer-events:auto; }
+  #bPause { min-height:44px; padding:0 16px; border-radius:999px; background:rgba(0,0,0,.45); font-size:15px; font-weight:600; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
   #bPause.on { background:var(--warn); color:#000; }
+  #bShot { width:54px; height:54px; min-height:0; border-radius:50%; padding:0; background:transparent; border:3px solid rgba(255,255,255,.6); position:relative; flex:none; }
+  #bShot::after { content:""; position:absolute; inset:4px; border-radius:50%; background:rgba(255,255,255,.45); transition:transform .1s; }
+  #bShot:active::after { transform:scale(.85); }
 
   #flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .3s; z-index:20; }
 
-  /* landscape: status left, picture middle, buttons right */
+  /* pass complete sheet (in-page; never a native dialog: confirm()/alert() freeze the iOS camera) */
+  #passSheet { position:fixed; left:0; right:0; bottom:0; z-index:12; background:rgba(28,28,30,.97); border-radius:22px 22px 0 0; text-align:center;
+    padding:22px calc(var(--sar) + 20px) calc(var(--sab) + 18px) calc(var(--sal) + 20px); transform:translateY(110%); transition:transform .35s cubic-bezier(.2,.9,.3,1), visibility 0s .35s; visibility:hidden; max-height:90%; overflow-y:auto; }
+  #passSheet.open { transform:none; visibility:visible; transition:transform .35s cubic-bezier(.2,.9,.3,1); }
+  #passSheet h2 { margin:6px 0 6px; font-size:24px; letter-spacing:-.3px; }
+  #passSheet p { margin:0 auto 6px; color:#d4d4d8; font-size:16px; max-width:460px; }
+  #passSheet .btns { display:flex; flex-direction:column; gap:8px; margin:16px auto 0; max-width:460px; }
+  #passSheet .btns button { min-height:52px; font-size:17px; border-radius:14px; }
+  #passSheet button.plain { background:transparent; color:#64b5ff; }
+  #passSheet .ck { width:64px; height:64px; margin:0 auto; }
+  #passSheet .ck circle { fill:none; stroke:var(--ok); stroke-width:4; stroke-dasharray:189; stroke-dashoffset:189; }
+  #passSheet .ck path { fill:none; stroke:var(--ok); stroke-width:5; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:50; stroke-dashoffset:50; }
+  #passSheet.open .ck circle { animation:ckDraw .5s ease-out .1s forwards; }
+  #passSheet.open .ck path { animation:ckDraw .35s ease-out .55s forwards; }
+  #passSheet .turn { font-size:40px; line-height:1; margin:10px 0 0; color:#ffd60a; }
+  #passSheet p.lead { color:#fff; font-size:19px; font-weight:600; margin-top:8px; }
+  @keyframes ckDraw { to { stroke-dashoffset:0; } }
   @media (orientation:landscape) and (max-height:600px) {
-    #app { flex-direction:row; }
-    #hud { width:clamp(200px, 30vw, 300px); padding:calc(var(--sat) + 10px) 12px calc(var(--sab) + 10px) calc(var(--sal) + 12px); overflow-y:auto; }
-    #statusRow { flex-direction:column-reverse; gap:6px; }
-    #count { align-self:flex-start; margin-top:0; }
-    #status { font-size:22px; width:100%; }
-    #sub { font-size:13px; }
-    #ringbars { flex-direction:column; gap:5px; }
-    .rb { display:flex; align-items:center; gap:8px; } .rb .bar { flex:1; margin:0; } .rb span { width:74px; flex:none; }
-    #controls { flex-direction:column; justify-content:center; padding:calc(var(--sat) + 10px) calc(var(--sar) + 10px) calc(var(--sab) + 10px) 10px; gap:16px; }
-    #controls button.side { width:84px; }
+    #passSheet { left:auto; right:calc(var(--sar) + 10px); width:min(440px,60vw); top:10px; bottom:10px; border-radius:22px; }
+    #promptBox { bottom:calc(var(--sab) + 14px); padding-left:96px; padding-right:96px; }
+    #prompt { font-size:21px; }
+    #banner { bottom:calc(var(--sab) + 70px); }
   }
-
   /* ---------------- sheets & modals ---------------- */
   .backdrop { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:10; }
   #sheet { position:fixed; left:0; right:0; bottom:0; z-index:11; background:#1b1b1e; border-radius:20px 20px 0 0; max-height:88%; overflow-y:auto;
@@ -331,17 +356,6 @@
 
 <!-- ======================= capture screen ======================= -->
 <div id="app" class="hidden">
-  <div id="hud">
-    <div id="statusRow"><div id="status" role="status" aria-live="polite">Starting…</div><div id="count">0/0</div></div>
-    <div id="sub"></div>
-    <div id="chips">
-      <span class="chip" id="cRes">camera …</span>
-      <span class="chip" id="cPlate">plate …</span>
-      <span class="chip" id="cLight">light …</span>
-      <span class="chip" id="cLock">AE/AWB auto</span>
-    </div>
-    <div id="ringbars"></div>
-  </div>
   <div id="view">
     <video id="video" playsinline muted autoplay></video>
     <canvas id="overlay"></canvas>
@@ -351,10 +365,45 @@
       <div class="row"><button id="bAnchor" class="primary">I’m at 0°</button><button id="bKeep">Keep old 0°</button></div>
     </div>
   </div>
+  <div id="topbar">
+    <div id="count">0%</div>
+    <span class="sp"></span>
+    <button id="bHeat" class="ib" aria-pressed="false" aria-label="Confidence heat map on the object">Heatmap</button>
+    <button id="bInfo" class="ib" aria-pressed="false" aria-label="Details">i</button>
+    <button id="bMenu" class="ib" aria-label="More">•••</button>
+  </div>
+  <div id="hud" class="hidden">
+    <div id="statusRow"><div id="status" role="status">Starting…</div></div>
+    <div id="sub"></div>
+    <div id="chips">
+      <span class="chip" id="cRes">camera …</span>
+      <span class="chip" id="cPlate">plate …</span>
+      <span class="chip" id="cLight">light …</span>
+      <span class="chip" id="cLock">AE/AWB auto</span>
+    </div>
+    <div id="ringbars"></div>
+  </div>
+  <div id="promptBox"><div id="prompt" role="status" aria-live="polite"></div></div>
   <div id="controls">
-    <button id="bPause" class="side">Pause</button>
-    <button id="bShot" aria-label="Take a photo now"></button>
-    <button id="bMenu" class="side">More</button>
+    <button id="bPause">Pause</button>
+    <button id="bShot" aria-label="Take an extra photo now"></button>
+  </div>
+</div>
+<!-- ======================= pass complete (Face ID-style: first scan -> turn the part over -> second scan -> done) ======================= -->
+<div id="passBg" class="backdrop hidden"></div>
+<div id="passSheet" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+  <svg class="ck" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30"/><path d="M19 33 l9 9 l17 -19"/></svg>
+  <h2 id="passTitle">First scan complete</h2>
+  <div id="passTurn" class="turn" aria-hidden="true">↻</div>
+  <p id="passLead" class="lead"></p>
+  <p id="passText"></p>
+  <div class="btns">
+    <button id="bPassContinue" class="primary">Continue</button>
+    <button id="bPassExport" class="primary">Export photos + poses (ZIP)</button>
+    <div id="exportReady5" class="hidden muted"></div>
+    <button id="bPassSkip">Skip: my part has a flat bottom</button>
+    <button id="bPassDetails" class="plain">Details</button>
+    <button id="bPassClose" class="plain">Close</button>
   </div>
 </div>
 <div id="flash"></div>
@@ -373,6 +422,7 @@
   <select id="camLive" aria-label="Camera"></select>
   <button id="bUndo">Delete last photo</button>
   <button id="bSummary">Summary / retake flagged photos</button>
+  <button id="bDetail">Show the detailed guide (dome of spots, arrow, map)</button>
   <button id="bHelp">Capture tips</button>
   <button id="bNew" class="danger">New scan (deletes the photos on this phone)</button>
   <button id="bClose">Close</button>
@@ -420,7 +470,14 @@
       <li><b>Lock exposure</b> once the object is framed (More → Lock), if your browser allows it.</li>
       <li>Watch the chips: <b>plate</b> should say ok, <b>px/mm</b> should be high (8+ is good), <b>light</b> should stay ok.</li>
     </ul>
-    <h3>Map</h3>
+    <h3>Scan ring</h3>
+    <ul>
+      <li>Like setting up Face ID: <b>move slowly around the part to complete the circle</b>. Each tick of the ring is one direction around the part; it turns green when that direction is covered. The outer row of ticks is the low ring, the inner rows are higher up, the short arcs in the middle are the views from straight above.</li>
+      <li>The bottom of the ring is the side of the plate facing you. The <b>white dot</b> is you, the <b>yellow dot</b> is the next spot (the dotted arc shows which way round to walk). Photos are taken by themselves; the ring pulses green for each one.</li>
+      <li>When the circle is full a check mark appears. Then <b>turn the part over</b> and fill a second ring for the underside, like the second Face ID scan. After that, export.</li>
+      <li><b>Heatmap</b> (top right) tints the object by how well the scan will see it (red = weak, green = good). <b>i</b> shows the details (camera, plate, light). More → “detailed guide” shows the older view with the dome of spots, the arrow and the map below.</li>
+    </ul>
+    <h3>Detailed guide</h3>
     <ul>
       <li>The round map is seen from above. <b>You are the yellow triangle at the bottom</b>, the object is the centre. Walk left/right around the object to reach the yellow dot (the next spot); green dots are photos taken. Inner rings are higher up.</li>
       <li><b>Only as many photos as needed:</b> the app keeps track of which directions are covered and only asks for photos that add something. When it says <b>“Done — N photos are enough”</b>, you can stop. The percentage at the top shows how far you are.</li>
@@ -542,7 +599,7 @@
       <input id="focal" type="number" inputmode="numeric" value="26" min="0" max="200" step="1">
       <div class="hint">iPhone 1× camera: 26 (iPhone 11–14) or 24 (iPhone 14 Pro and newer). 0 = don’t write it.</div>
       <label class="check"><input type="checkbox" id="autoLock" checked> Lock exposure + white balance automatically at the first photo (if the browser supports it)</label>
-      <label class="check"><input type="checkbox" id="sound" checked> Beep when a photo is taken</label>
+      <label class="check"><input type="checkbox" id="sound"> Short click sound when a photo is taken</label>
       <label class="check"><input type="checkbox" id="fusePlate"> Correct the compass drift with the plate grid (experimental; guided mode)</label>
       <label for="objSize">Object size in mm: diameter × height (or width × depth × height)</label>
       <div class="row2">
@@ -3007,7 +3064,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = {
   CONF_DEFAULT, confLevel, confScore, viewSees, Confidence, heatRGB, orbitView, pickNext,
 };
 
-const BUILD_ID = '2f96f6f9';
+const BUILD_ID = '1e3c16fc';
 const COVERAGE_RULE_EMBEDDED = {"version":"study-1","status":"Validated: part_100_lowres (real chain, 1920 px) and part_100 full res (4032 px, --quality high settings). See study/RESULTS.md.","note":"Stop rule for parts up to 10 cm (about 57 photos). The capture is complete when, in each elevation band, the largest azimuth gap between neighbouring photos is <= max_gap_deg + gap_slack_deg, and >= top.count top views (elevation >= min_elev_deg, >= min_sep_deg apart in azimuth) exist. Elevation/azimuth = camera direction as seen from the part centre. Photos between bands do not count. Evidence: study/RESULTS.md.","rings":[{"elev_deg":12,"max_gap_deg":20,"elev_tol_deg":7,"purpose":"vertical walls; low photos need close neighbours to keep their plate corners (camera accuracy)"},{"elev_deg":50,"max_gap_deg":16,"elev_tol_deg":10,"purpose":"walls of deep holes/bores (seen only from the opposite side at 45-60 deg)"},{"elev_deg":70,"max_gap_deg":31,"elev_tol_deg":9,"purpose":"hole bottoms, tops, upper wall edges"}],"top":{"min_elev_deg":80,"count":3,"min_sep_deg":90},"plan_margin_deg":1,"accept_frac":0.7,"gap_slack_deg":5,"expected_photos":57,"minimum_photos_no_deep_holes":{"note":"Parts WITHOUT holes/pockets deeper than ~0.7 x their diameter: the 50 deg ring may use max_gap_deg 31 and the 70 deg ring 61 (= 18+12+6+3 = 39 photos): mesh 0.065 mm RMS, walls 0.026 mm, but a D12 x 14 bore came out 0.24 mm undersize. The app cannot know the part, so this is only for a user-selected 'no deep holes' mode.","rings":[{"elev_deg":12,"max_gap_deg":20,"elev_tol_deg":7},{"elev_deg":50,"max_gap_deg":31,"elev_tol_deg":10},{"elev_deg":70,"max_gap_deg":61,"elev_tol_deg":9}],"top":{"min_elev_deg":80,"count":3,"min_sep_deg":90},"expected_photos":39},"online_check":{"note":"Equivalent sector form (camera directions only, no reconstruction), validated in RESULTS.md: all passing plans meet every line, every failing plan misses at least one.","low_band_deg":[5,25],"low_max_gap_deg":25,"deep_wall_band_deg":[40,62],"deep_wall_min_photos_within_pm35deg_of_every_azimuth":4,"deep_wall_max_gap_deg":21,"high_band_deg":[62,80],"high_max_gap_deg":36,"top_min_elev_deg":80,"top_min_count":3},"measured_on_synthetic_jittered_captures":{"b57_pass":{"low_gap":23.4,"mid_gap":20.4,"deep_sector35_min":4,"high_gap":35.0,"top_n":3},"s39t_fail_bore":{"low_gap":23.4,"mid_gap":34.2,"deep_sector35_min":2,"high_gap":65.0,"top_n":3},"s43t_fail_bore_cams":{"low_gap":34.3,"mid_gap":34.2,"deep_sector35_min":2,"high_gap":65.0,"top_n":3},"s40_fail_no_top":{"low_gap":34.3,"mid_gap":34.2,"high_gap":65.0,"top_n":0},"b51_pass_mesh_marginal_cams":{"low_gap":34.3,"mid_gap":20.4,"high_gap":35.0,"top_n":3,"note":"full res: pass (cams 0.0025 mm); 1920 px: one camera 1.07 mm off"}},"lean_51":{"note":"Validated at full resolution only: low ring with 30 deg gaps (12+24+12+3 = 51 photos): full res mesh 0.031 mm RMS, cams 0.0025 mm; at 1920 px one low camera ended 1.07 mm off (mesh still 0.046 mm). Use only for full-resolution photos; becomes safe at any resolution once plate.py re-gates corners after plate BA (NOTES/request_plate.md).","rings":[{"elev_deg":12,"max_gap_deg":30,"elev_tol_deg":7},{"elev_deg":50,"max_gap_deg":16,"elev_tol_deg":10},{"elev_deg":70,"max_gap_deg":31,"elev_tol_deg":9}],"top":{"min_elev_deg":80,"count":3,"min_sep_deg":90},"gap_slack_deg":5,"expected_photos":51},"flip_pass":{"version":"flip-1","note":"Flip pass (underside): one low ring at 30\u00b0 steps + one 45\u00b0 ring at 45\u00b0 steps (~20 photos).","rings":[{"elev_deg":15,"max_gap_deg":30,"elev_tol_deg":8},{"elev_deg":45,"max_gap_deg":45,"elev_tol_deg":10}],"top":{"count":0}}};
 
 </script>
@@ -3051,6 +3108,8 @@ window.domeCapture = { S, state: () => ({
   adaptive: S.adaptive, progress: S.cov ? (fullDone() ? 1 : Math.min(0.99, S.cov.progress())) : null, done: S.cov ? fullDone() : null,
   coverage: S.cov ? S.cov.summary() : null, next: S.adaptive && S.vp && S.cov ? smartNext(S.vp.elev, S.vp.rel) : null,
   rule_done: S.cov ? S.cov.done() : null, conf: S.conf ? S.conf.stats() : null, ar: S.arState || null, arFixes: S.arFixes || 0, frameMs: S.frameMs != null ? +S.frameMs.toFixed(2) : null, poseMs: S.pose && S.pose.msTotal != null ? +S.pose.msTotal.toFixed(1) : null,
+  ring: S.ringState || null, prompt: $('prompt').textContent, pass: S.pass || 1, passSheet: $('passSheet').classList.contains('open'), passTitle: $('passTitle').textContent,
+  ui: { heat: UI.heat, detail: UI.detail, details: UI.details },
   arPose: S.arPose ? { src: S.arPose.src, C: S.arPose.C, dist: S.arPose.dist } : null, proxy: S.proxy ? { shape: S.proxy.shape, w: S.proxy.w, d: S.proxy.d, h: S.proxy.h, patches: S.proxy.patches.length } : null,
 }) };
 
@@ -3180,6 +3239,7 @@ function setPlan(text) {
 }
 // coverage from the stored photos (meta.elev / meta.azim; photos excluded for a retake don't count)
 function covRebuild() {
+  S.covVer = (S.covVer || 0) + 1;   // the scan ring redraws its ticks
   if (!S.cov) return;
   try { covRebuild0(); } finally { if (S.adaptive) confRebuild(); }
 }
@@ -3307,6 +3367,10 @@ function domeSpots() {
   S.domeCache = { n: S.shots.length, done: S.cov.done(), pts };
   return pts;
 }
+// a 2D context that draws nothing (the AR guide's geometry without its pictures)
+const NULL_CTX = (() => { const f = () => {}, c = { measureText: () => ({ width: 0 }) };
+  for (const k of ['save', 'restore', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'rect', 'fill', 'stroke', 'fillText', 'setLineDash', 'clip', 'fillRect', 'strokeRect']) c[k] = f;
+  return c; })();
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 // proxy patches as a heat map (back faces culled, far to near)
 function drawPatches(ctx, P, conf, alpha) {
@@ -3316,6 +3380,7 @@ function drawPatches(ctx, P, conf, alpha) {
     const q = p.poly.map(x => projectPt(P, x)); if (q.some(x => !x)) continue;
     list.push({ q, z: projectPt(P, p.c)[2], s: conf.score(i) });
   }
+  if (!(alpha > 0)) return list.length;   // count only (scan-ring view without the heat map)
   list.sort((a, b) => b.z - a.z);
   ctx.lineJoin = 'round';
   for (const it of list) {
@@ -3342,19 +3407,28 @@ function proxyOutline(px) {
   return [b(0), b(px.h)];
 }
 // the live AR layer. Returns overlay state for tests / status.
-function drawAR(ctx, P, vp, near, aligned, W, H) {
+// layers (o.draw): 'full' = the detailed guide (plate, proxy heat map, dome of spots, arrow, ghost camera);
+// 'heat' = only the proxy's confidence heat map, faint (scan-ring view, Heatmap on); 'none' = nothing drawn, state only
+function drawAR(ctx, P, vp, near, aligned, W, H, o = {}) {
   const px = S.proxy, cen = px.centre, st = { src: P.src, patches: 0, ghost: null, hint: '', aligned: !!aligned };
+  const full = (o.draw || 'full') === 'full', heat = o.draw === 'heat';
   ctx.save();
   ctx.beginPath(); ctx.rect(P.cx - P.w / 2, P.cy - P.h / 2, P.w, P.h); ctx.clip();
   // plate edge + object zone
-  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.setLineDash([]);
-  polyline3(ctx, P, [[-168, -162.5, 0], [168, -162.5, 0], [168, 162.5, 0], [-168, 162.5, 0]], true);
-  ctx.strokeStyle = 'rgba(100,210,255,.85)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
-  polyline3(ctx, P, circle3([0, 0, 0], px.radius + 12), true); ctx.setLineDash([]);
+  if (full) {
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.setLineDash([]);
+    polyline3(ctx, P, [[-168, -162.5, 0], [168, -162.5, 0], [168, 162.5, 0], [-168, 162.5, 0]], true);
+    ctx.strokeStyle = 'rgba(100,210,255,.85)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+    polyline3(ctx, P, circle3([0, 0, 0], px.radius + 12), true); ctx.setLineDash([]);
+  }
   // the object proxy, coloured by confidence
-  if (S.conf) st.patches = drawPatches(ctx, P, S.conf, 0.36);
-  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
-  for (const ring of proxyOutline(px)) polyline3(ctx, P, ring, true);
+  if (S.conf) st.patches = drawPatches(ctx, P, S.conf, full ? 0.36 : heat ? 0.2 : 0);
+  if (full || heat) {
+    ctx.strokeStyle = full ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.2;
+    for (const ring of proxyOutline(px)) polyline3(ctx, P, ring, true);
+  }
+  const ctx0 = ctx;
+  if (!full) ctx = NULL_CTX;   // below: the guide's state (hint, ghost, centre) always, its drawing only in the detailed guide
   // dome of spots around the object: taken green, open white, next yellow
   const Rd = Math.max(px.radius * 1.45, px.h * 1.1) + 35, dome = (e, a) => v3add(cen, v3scale(dirOf(e, a), Rd));
   const dots = [];
@@ -3413,7 +3487,7 @@ function drawAR(ctx, P, vp, near, aligned, W, H) {
       st.ghostCam = [Math.round(g[0]), Math.round(g[1])];
     }
   }
-  ctx.restore();
+  ctx0.restore();
   return st;
 }
 // small 3D turntable of the proxy with its confidence map, the photo positions and the next spot
@@ -3455,6 +3529,212 @@ function pill(ctx, text, x, y, color) {
   const w = ctx.measureText(text).width + 24;
   ctx.fillStyle = 'rgba(0,0,0,.66)'; roundRect(ctx, x - w / 2, y - 15, w, 30, 15); ctx.fill();
   ctx.fillStyle = color || '#ffd60a'; ctx.fillText(text, x, y + 1);
+}
+
+// ------------------------------------------------------------------ Face ID-style scan ring
+// A circle of tick marks around the object, like Face ID enrolment: one tick per azimuth sector, one row of ticks per
+// elevation ring of the plan (outer row = low ring, inner row = high ring) and short arcs for the top views. A tick
+// turns green when its direction is covered. It is only a picture of the existing rule, never a rule of its own:
+// adaptive = the sector lies within half the allowed gap of a photo of that ring, or inside a gap that is already
+// closed (Coverage.gaps / ringGap); a finished ring is all green. Fixed plan = the nearest spot of that ring is taken.
+// The ring turns with you: the bottom of the ring is the side of the plate facing you (as on the map).
+const RING_TICKS = 60;
+const UI = { heat: !!LS.get('heat', false), detail: !!LS.get('detail', false), details: false };
+function tickCover(c, i, n) {
+  const out = new Uint8Array(n);
+  if (c.ringDone(i)) return out.fill(1);
+  const az = c.azims(i); if (!az.length) return out;
+  const g = c.ringGap(i), closed = g + c.rule.gapSlack + 1e-9, gs = c.gaps(i);
+  for (let k = 0; k < n; k++) {
+    const a = (k + 0.5) * 360 / n;
+    let hit = az.some(x => Math.abs(norm180(a - x)) <= g / 2);
+    if (!hit) { const x = gs.find(x => norm360(a - x.start) < x.len); hit = !!x && x.len <= closed; }
+    out[k] = hit ? 1 : 0;
+  }
+  return out;
+}
+function tickCoverFixed(ring, n) {
+  const out = new Uint8Array(n), ts = S.targets.filter(t => t.ring === ring);
+  if (!ts.length) return out;
+  for (let k = 0; k < n; k++) {
+    const a = (k + 0.5) * 360 / n;
+    let best = ts[0], bd = 1e9;
+    for (const t of ts) { const d = Math.abs(norm180(a - t.azim)); if (d < bd) { bd = d; best = t; } }
+    out[k] = best.taken ? 1 : 0;
+  }
+  return out;
+}
+// rows (sorted low -> high elevation) with their covered ticks, and the top views; cached per photo / plan change
+function ringModel() {
+  const taken = S.adaptive ? 0 : S.targets.reduce((a, t) => a + (t.taken ? 1 : 0), 0);
+  const key = `${S.pass || 1}|${S.adaptive}|${S.covVer || 0}|${S.cov ? S.cov.shots.length : 0}|${taken}|${S.targets.length}`;
+  if (S.ringModel && S.ringModel.key === key) return S.ringModel;
+  const N = RING_TICKS, m = { key, rows: [], top: null };
+  if (S.adaptive && S.cov) {
+    const c = S.cov;
+    for (const i of c.ringIds()) {
+      if (i === c.R) { m.top = { n: c.rule.top.count, lit: Math.min(c.rule.top.count, c.topDistinct().length), elev: c.ringElev(i) }; continue; }
+      m.rows.push({ id: i, elev: c.ringElev(i), cov: tickCover(c, i, N) });
+    }
+  } else S.rings.forEach((r, i) => m.rows.push({ id: i, elev: r.elev, cov: tickCoverFixed(i, N) }));
+  m.rows.sort((a, b) => a.elev - b.elev);
+  return (S.ringModel = m);
+}
+const mix = (a, b, u) => a + (b - a) * u;
+function tickColor(u, hi) {   // grey -> green
+  return `rgba(${Math.round(mix(235, 52, u))},${Math.round(mix(235, 199, u))},${Math.round(mix(240, 89, u))},${mix(hi ? 0.85 : 0.6, 1, u).toFixed(3)})`;
+}
+// R: content rect of the video, P: AR pose (or null), near: the next spot, open: pass not finished yet
+function drawScanRing(ctx, W, H, R, P, vp, near, open, inSpot, now) {
+  const m = ringModel(), rows = m.rows, nR = rows.length, N = RING_TICKS, topN = m.top ? m.top.n : 0;
+  const sig = `${S.pass || 1}|${nR}|${topN}|${S.adaptive}`;
+  let A = S.ringAnim;
+  if (!A || A.sig !== sig) A = S.ringAnim = { sig, v: new Float32Array(nR * N), top: new Float32Array(topN), t: now };
+  const dt = Math.min(0.1, Math.max(0, (now - A.t) / 1000)); A.t = now;
+  const kUp = 1 - Math.exp(-dt / 0.22), kDown = 1 - Math.exp(-dt / 0.12);
+  for (let r = 0; r < nR; r++) for (let i = 0; i < N; i++) { const j = r * N + i, tg = rows[r].cov[i], v = A.v[j]; A.v[j] = v + (tg - v) * (tg > v ? kUp : kDown); }
+  for (let i = 0; i < topN; i++) { const tg = i < m.top.lit ? 1 : 0; A.top[i] += (tg - A.top[i]) * (tg > A.top[i] ? kUp : kDown); }
+  // centre: the plate origin in the picture (screen centre without a pose), smoothed; radius from the picture size
+  let cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+  if (P) { const q = projectPt(P, [0, 0, 0]); if (q && q[2] > 0 && isFinite(q[0]) && isFinite(q[1])) { cx = q[0]; cy = q[1]; } }
+  const resB = W > H ? 58 : 0;   // landscape: the prompt line sits over the picture, keep the ring above it
+  const rad = Math.max(70, Math.min(0.4 * Math.min(R.w, R.h), 0.4 * Math.min(W, H), (H - 24 - resB) / 2 - 8));
+  cx = Math.max(rad + 8, Math.min(W - rad - 8, cx)); cy = Math.max(rad + 14, Math.min(H - resB - rad - 14, cy));
+  const G = S.ringGeo;
+  if (G && now - G.t < 500) { const k = 1 - Math.exp(-dt / 0.12); cx = G.cx + (cx - G.cx) * k; cy = G.cy + (cy - G.cy) * k; }
+  S.ringGeo = { cx, cy, t: now };
+  const L = nR <= 2 ? 17 : nR === 3 ? 14 : Math.max(7, Math.round(46 / nR)), gap = nR <= 3 ? 5 : 3;
+  const rowR = j => rad - j * (L + gap);   // outer end of row j
+  const innerR = rowR(nR) + gap;
+  // azimuth -> screen point: d = 0 (your side of the plate) at the bottom; same orientation as the map
+  const pt = (az, r) => { const d = (az - vp.rel) * D2R; return [cx - Math.sin(d) * r, cy + Math.cos(d) * r]; };
+  ctx.save();
+  // Face ID look: the world outside the circle is dimmed a little
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx, cy, rad + 16, 0, Math.PI * 2, true); ctx.fill();
+  // ticks: grey and green rows in one path each, the ones still animating one by one
+  const curRow = (() => { let b = -1, bd = 1e9; rows.forEach((r, j) => { const d = Math.abs(r.elev - vp.elev); if (d < bd) { bd = d; b = j; } }); return bd < 15 ? b : -1; })();
+  const lw = nR <= 3 ? 3.4 : 2.6;
+  ctx.lineCap = 'round';
+  let lit = 0;
+  for (let r = 0; r < nR; r++) {
+    const r1 = rowR(r), r0 = r1 - L, grey = new Path2D(), green = new Path2D(), all = new Path2D(), part = [];
+    for (let i = 0; i < N; i++) {
+      const v = A.v[r * N + i], az = (i + 0.5) * 360 / N;
+      if (rows[r].cov[i]) lit++;
+      const ext = v * (r === 0 ? 6 : 2.5);
+      const [x0, y0] = pt(az, r0), [x1, y1] = pt(az, r1 + ext);
+      all.moveTo(x0, y0); all.lineTo(x1, y1);
+      if (v < 0.02) { grey.moveTo(x0, y0); grey.lineTo(x1, y1); }
+      else if (v > 0.98) { green.moveTo(x0, y0); green.lineTo(x1, y1); }
+      else part.push([x0, y0, x1, y1, v]);
+    }
+    // a dark rim under every tick keeps them readable on a busy checkerboard
+    ctx.lineWidth = lw + 2.5; ctx.strokeStyle = 'rgba(0,0,0,.42)'; ctx.stroke(all); ctx.lineWidth = lw;
+    ctx.strokeStyle = tickColor(0, r === curRow); ctx.stroke(grey);
+    ctx.strokeStyle = tickColor(1); ctx.stroke(green);
+    for (const [x0, y0, x1, y1, v] of part) { ctx.strokeStyle = tickColor(v, r === curRow); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+  }
+  // top views: short arcs inside the rows
+  if (topN) {
+    const rt = innerR - 6, span = 2 * Math.PI / topN;
+    ctx.lineWidth = 3.5;
+    for (let i = 0; i < topN; i++) {
+      const a0 = Math.PI / 2 + i * span + 0.16, a1 = a0 + span - 0.32;
+      ctx.beginPath(); ctx.arc(cx, cy, rt, a0, a1);
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.42)'; ctx.stroke();
+      ctx.lineWidth = 3.5; ctx.strokeStyle = tickColor(A.top[i], curRow === -1 && vp.elev > 75); ctx.stroke();
+    }
+  }
+  // you (bottom, at the radius of your height) and the next spot (yellow): only while the pass is open
+  const elevR = e => {
+    if (m.top && e >= m.top.elev - 5) return innerR - 6;
+    if (!nR) return rad - L / 2;
+    const mids = rows.map((r, j) => [r.elev, rowR(j) - L / 2]);
+    if (e <= mids[0][0]) return Math.min(rad + 10, mids[0][1] + (mids[0][0] - e) * 0.6);
+    for (let j = 1; j < mids.length; j++) if (e <= mids[j][0]) return mix(mids[j - 1][1], mids[j][1], (e - mids[j - 1][0]) / (mids[j][0] - mids[j - 1][0]));
+    return Math.max(innerR - 10, mids[mids.length - 1][1] - (e - mids[mids.length - 1][0]) * 0.6);
+  };
+  const st = { centre: [Math.round(cx), Math.round(cy)], radius: Math.round(rad), rows: rows.map((r, j) => ({ elev: r.elev, lit: r.cov.reduce((a, x) => a + x, 0), n: N,
+    anim: +(A.v.slice(j * N, (j + 1) * N).reduce((a, x) => a + x, 0) / N).toFixed(3) })), top: m.top ? { n: topN, lit: m.top.lit } : null, lit, ticks: nR * N, complete: !open, next: null };
+  if (open && !S.needAnchor) {
+    if (near && near.target && !inSpot) {
+      const t = near.target, tr = elevR(t.elev), d = norm180(t.azim - vp.rel), [tx, ty] = pt(t.azim, tr);
+      if (Math.abs(d) > 12) {   // a faint arc outside the ring: which way round to walk
+        const ra = rad + 15, a0 = Math.PI / 2, a1 = a0 + d * D2R;   // canvas angle of azimuth az = 90° + (az - you)
+        ctx.strokeStyle = 'rgba(255,214,10,.55)'; ctx.lineWidth = 2.5; ctx.setLineDash([2, 7]);
+        ctx.beginPath(); ctx.arc(cx, cy, ra, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke(); ctx.setLineDash([]);
+      }
+      const pr = 5.5 + Math.sin(now / 220) * 1.2;
+      ctx.fillStyle = '#ffd60a'; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(tx, ty, pr, 0, 7); ctx.fill(); ctx.stroke();
+      st.next = [Math.round(tx), Math.round(ty)];
+    }
+    const yr = elevR(Math.max(0, vp.elev)), [ux, uy] = pt(vp.rel, yr);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.65)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(ux, uy, 5, 0, 7); ctx.fill(); ctx.stroke();
+    st.you = [Math.round(ux), Math.round(uy)];
+  }
+  // a photo was taken: a soft green pulse leaves the ring (instead of a white flash; Safari gives web pages no haptics)
+  const pu = S.pulseAt ? (now - S.pulseAt) / 550 : 2;
+  if (pu >= 0 && pu < 1) {
+    ctx.strokeStyle = `rgba(52,199,89,${(0.6 * (1 - pu)).toFixed(3)})`; ctx.lineWidth = 6 * (1 - pu) + 1;
+    ctx.beginPath(); ctx.arc(cx, cy, rad + 8 + 22 * pu, 0, 7); ctx.stroke();
+  }
+  // pass complete: a green disc with a check mark draws itself in the middle
+  if (!open && S.completeAt != null) {
+    const u = (now - S.completeAt) / 1000, sIn = Math.min(1, u / 0.35), back = 1 + 0.12 * Math.sin(Math.PI * sIn) * (1 - sIn) * 2;
+    const rc = Math.min(52, innerR * 0.62) * (sIn < 1 ? 1 - Math.pow(1 - sIn, 3) : 1) * back;
+    ctx.fillStyle = 'rgba(52,199,89,.95)'; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, rc), 0, 7); ctx.fill();
+    const ck = Math.max(0, Math.min(1, (u - 0.3) / 0.4)), r0 = Math.min(52, innerR * 0.62);
+    if (ck > 0) {
+      const p = [[cx - r0 * 0.42, cy + r0 * 0.02], [cx - r0 * 0.12, cy + r0 * 0.32], [cx + r0 * 0.45, cy - r0 * 0.3]];
+      const l1 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), l2 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), d = ck * (l1 + l2);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(4, r0 * 0.13); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+      if (d <= l1) ctx.lineTo(p[0][0] + (p[1][0] - p[0][0]) * d / l1, p[0][1] + (p[1][1] - p[0][1]) * d / l1);
+      else { ctx.lineTo(p[1][0], p[1][1]); const e = (d - l1) / l2; ctx.lineTo(p[1][0] + (p[2][0] - p[1][0]) * e, p[1][1] + (p[2][1] - p[1][1]) * e); }
+      ctx.stroke();
+    }
+    st.check = +Math.min(1, ck).toFixed(2);
+  }
+  ctx.restore();
+  return st;
+}
+// the one prompt line (Face ID: "Move your head slowly to complete the circle"); short, only what is needed now
+function livePrompt(c) {
+  if (!c.open) return { text: flipNext() ? 'First scan complete' : 'Scan complete', now: true };
+  if (S.needAnchor) return { text: '', now: true };   // the blue banner asks
+  if (S.paused) return { text: 'Paused', warn: true, now: true };
+  if (c.wrongOrient) return { text: `Turn the phone to ${S.sessionOrient % 180 ? 'landscape' : 'portrait'}`, warn: true, now: true };
+  if (c.vp.elev < -5) return { text: 'Point the camera at the part' };
+  if (c.adv) return { text: { dark: 'More light', no_plate: 'Show the plate', closer: 'Move closer', too_close: 'Move back' }[c.adv.code] || c.adv.text, warn: true };
+  if (c.inSpot) { if (c.gs && (c.gs.reason === 'blur' || c.gs.reason === 'shaking')) return { text: 'Hold still' }; return null; }   // null: keep the line as it is
+  if (c.gs && c.gs.rate > 35) return { text: 'Move slowly' };
+  if (c.near) {
+    const t = c.near.target, de = t.elev - c.vp.elev;
+    if (t.top && de > 8) return { text: 'Hold the phone above the part' };
+    if (de > 9) return { text: 'Move higher, tilt down' };
+    if (de < -9) return { text: 'Move lower' };
+  }
+  return { text: 'Move slowly around the part' };
+}
+// change the line only after the new text held for a moment (no flicker while walking through spots)
+function setPrompt(p, now) {
+  const Q = S.promptQ || (S.promptQ = { shown: null, pend: null, t: 0 });
+  if (!p) { Q.pend = null; return; }
+  const key = (p.warn ? '!' : '') + p.text;
+  if (key === Q.shown) { Q.pend = null; return; }
+  if (key !== Q.pend) { Q.pend = key; Q.t = now; }
+  if (!p.now && Q.shown != null && now - Q.t < 450) return;
+  Q.shown = key; Q.pend = null;
+  const e = $('prompt'); e.textContent = p.text; e.className = p.warn ? 'warn' : ''; void e.offsetWidth; e.classList.add('swap');
+}
+function setUi() {
+  $('bHeat').setAttribute('aria-pressed', UI.heat ? 'true' : 'false');
+  $('bInfo').setAttribute('aria-pressed', UI.details ? 'true' : 'false');
+  $('hud').classList.toggle('hidden', !UI.details);
+  $('bHeat').classList.toggle('hidden', !!UI.detail);   // the detailed guide shows its heat map anyway
+  $('bDetail').textContent = UI.detail ? 'Back to the scan ring' : 'Show the detailed guide (dome of spots, arrow, map)';
 }
 
 // ------------------------------------------------------------------ IndexedDB
@@ -3551,10 +3831,15 @@ function haptic() {
     hapticEl.click();
   } catch (e) {}
 }
+// a short click (Settings: off by default)
+function click() { beep(2400, 0.025, 0.12); }
 function feedback() {
-  const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.75;
-  requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
-  beep(); haptic();
+  if (S.mode === 'live' && !UI.detail) S.pulseAt = performance.now();   // scan ring: a soft green pulse, no white flash
+  else {
+    const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.75;
+    requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
+  }
+  click(); haptic();
   const c = $('count'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
 }
 function screenAngle() {
@@ -3571,7 +3856,7 @@ RING_PRESETS.forEach((p, i) => { const o = document.createElement('option'); o.v
 if (!LS.get('adaptiveSeen', false)) { if (LS.get('rings', DEFAULT_RINGS) === DEFAULT_RINGS) LS.set('rings', ADAPTIVE); LS.set('adaptiveSeen', true); }
 $('rings').value = LS.get('rings', ADAPTIVE);
 $('tol').value = LS.get('tol', 4); $('hold').value = LS.get('hold', 450); $('focal').value = LS.get('focal', 26);
-$('autoLock').checked = LS.get('autoLock', true); $('sound').checked = LS.get('sound', true); $('fusePlate').checked = LS.get('fusePlate', false);
+$('autoLock').checked = LS.get('autoLock', true); $('sound').checked = LS.get('click', false); $('fusePlate').checked = LS.get('fusePlate', false);
 $('objSize').value = LS.get('objSize', '100 x 60'); $('objShape').value = LS.get('objShape', 'cylinder') === 'box' ? 'box' : 'cylinder'; $('arOn').checked = LS.get('arOn', true); $('fastCap').checked = LS.get('fastCap', true);
 function syncPreset() {
   const v = $('rings').value.trim(); let txt;
@@ -3912,7 +4197,7 @@ function readSettings() {
   S.holdMs = Math.max(200, Math.min(2000, +$('hold').value || 450));
   S.focal35 = Math.max(0, +$('focal').value || 0);
   LS.set('rings', $('rings').value); LS.set('tol', S.tol); LS.set('hold', S.holdMs); LS.set('focal', S.focal35);
-  LS.set('autoLock', $('autoLock').checked); LS.set('sound', $('sound').checked); LS.set('fusePlate', $('fusePlate').checked);
+  LS.set('autoLock', $('autoLock').checked); LS.set('click', $('sound').checked); LS.set('fusePlate', $('fusePlate').checked);
   LS.set('objSize', $('objSize').value); LS.set('objShape', $('objShape').value); LS.set('arOn', $('arOn').checked); LS.set('fastCap', $('fastCap').checked); S.fast = $('fastCap').checked;
   S.arOn = $('arOn').checked; setProxy();
 }
@@ -3996,6 +4281,7 @@ async function begin(mode) {   // mode: 'new' | 'continue'
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
     requestWakeLock();
     $('start').classList.add('hidden'); $('app').classList.remove('hidden');
+    S.ringAnim = null; S.ringModel = null; S.completeAt = null; S.promptQ = null; closePassSheet(); setUi();
     if (S.needAnchor) askAnchor(RESUME_TEXT); else $('banner').classList.add('hidden');
     renderRings();
     S.running = true; S.paused = false; requestAnimationFrame(loop);
@@ -4356,7 +4642,8 @@ function renderRings() {
 }
 function renderRingsAdaptive() {
   const box = $('ringbars'), c = S.cov, ids = c.ringIds();
-  $('count').textContent = c.done() ? `✓ ${S.shots.length}` : `${covPct()}%`;
+  const n = S.shots.length, pfx = (S.pass || 1) === 2 ? 'Underside ' : '';
+  $('count').textContent = c.done() ? `✓ ${n} photos` : pfx ? `${pfx}${covPct()}%` : `${covPct()}% · ${n} photo${n === 1 ? '' : 's'}`;
   if (box.children.length !== ids.length) box.innerHTML = ids.map((_, i) => `<div class="rb" id="rb${i}"><span></span><div class="bar"><i></i></div></div>`).join('');
   ids.forEach((ri, i) => {
     const el = $('rb' + i), f = c.ringFrac(ri), done = c.ringDone(ri);
@@ -4383,6 +4670,7 @@ async function shiftShotAzims(d) {
   covRebuild(); renderRings();
 }
 let lastRingCur = -1;
+const BOTTOM_PAD = 110;   // detailed guide: map and turntable sit above the prompt line and the bottom buttons
 function loop() {
   if (!S.running) return;
   requestAnimationFrame(loop);
@@ -4396,7 +4684,7 @@ function loop() {
   let status = '', cls = '', sub = '';
   if (!S.view) {
     status = 'Waiting for motion sensors…'; sub = IS_IOS ? '' : 'This needs a phone with a gyroscope.';
-    setStatus(status, 'warn', sub); return;
+    setStatus(status, 'warn', sub); setPrompt({ text: status, now: true }, now); return;
   }
   const vp = viewpoint(S.view);
   const rawAz = vp.azim;
@@ -4419,7 +4707,7 @@ function loop() {
   vp.rel = plateAz != null ? plateAz : norm360(vp.azim - S.azim0); S.vp = vp;
 
   const open = S.adaptive ? (fullDone() ? 0 : 1) : S.targets.filter(t => !t.taken).length;
-  const overlayOpen = !$('help').classList.contains('hidden') || $('sheet').classList.contains('open') || !$('done').classList.contains('hidden');
+  const overlayOpen = !$('help').classList.contains('hidden') || $('sheet').classList.contains('open') || !$('done').classList.contains('hidden') || $('passSheet').classList.contains('open');
   const near = S.adaptive ? smartGuide(vp.elev, vp.rel) : guideTarget(S.targets, vp.elev, vp.rel, S.tol);
   const grab = S.adaptive && open ? adaptiveGrab(vp.elev, vp.rel) : null;   // here a photo adds coverage (or confidence)
   const gs = captureGate(now);
@@ -4430,7 +4718,7 @@ function loop() {
 
   if (!open) {
     status = S.adaptive ? `Done — ${S.shots.length} photos are enough ✓` : 'All spots done ✓'; cls = 'ok'; sub = 'Export the ZIP (More → Export).';
-    if (!S.doneShown && !S.busy) { S.doneShown = true; showDone(); }
+    if (!S.doneShown && !S.busy) { S.doneShown = true; passComplete(); }
   } else if (S.needAnchor) { status = 'Go to your 0° spot'; cls = 'warn'; sub = 'then tap “I’m at 0°” below'; }
   else if (S.paused) { status = 'Paused'; cls = 'warn'; sub = 'Tap Resume to continue auto capture'; }
   else if (wrongOrient) { status = `Turn the phone to ${orientName(S.sessionOrient)}`; cls = 'bad'; sub = 'All photos of a scan need the same orientation'; }
@@ -4460,12 +4748,21 @@ function loop() {
   // ---- AR layer: plate zone, object proxy with its confidence map, dome of spots, ghost of the next camera spot
   const R = contentRect(W, H), cx = R.x + R.w / 2, cy = R.y + R.h / 2, rr = Math.min(R.w, R.h) * 0.3;
   const aligned = open && (inSpot || (near && near.dist <= S.tol));
-  let arSt = null;
+  let arSt = null, P = null;
   if (S.arOn !== false && S.adaptive && S.proxy) {
-    const P = arPoseNow(R, vp);
-    if (P) { S.arPose = P; arSt = drawAR(octx, P, vp, open && !S.needAnchor ? near : null, aligned, W, H); }
-  }
+    P = arPoseNow(R, vp);
+    if (P) { S.arPose = P; arSt = drawAR(octx, P, vp, open && !S.needAnchor ? near : null, aligned, W, H, { draw: UI.detail ? 'full' : UI.heat ? 'heat' : 'none' }); }
+  } else if (S.proxy) P = arPoseNow(R, vp);
   S.arState = arSt;
+  if (!open) { if (S.completeAt == null) S.completeAt = now; } else S.completeAt = null;
+  setPrompt(livePrompt({ open, vp, adv, inSpot, gs, near, wrongOrient }), now);
+  if (!UI.detail) {
+    // ---- Face ID-style scan ring (the detailed guide below is one tap away: More → detailed guide)
+    S.ringState = drawScanRing(octx, W, H, R, P, vp, open ? near : null, open, inSpot, now);
+    const ms = performance.now() - t0; S.frameMs = S.frameMs == null ? ms : S.frameMs * 0.95 + ms * 0.05;
+    return;
+  }
+  S.ringState = null;
   // ---- aiming circle inside the real picture area (green when on the spot)
   octx.lineWidth = 1; octx.strokeStyle = 'rgba(255,255,255,.35)'; octx.strokeRect(R.x + .5, R.y + .5, R.w - 1, R.h - 1);
   octx.lineWidth = aligned ? 3 : arSt ? 1.5 : 2; octx.strokeStyle = aligned ? '#34c759' : arSt ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.8)';
@@ -4501,12 +4798,12 @@ function loop() {
         const mx = mc.getContext('2d'); mx.setTransform(dpr, 0, 0, dpr, 0, 0); mx.clearRect(0, 0, mw, mh);
         drawMini(mx, 0, 0, mw, mh, { next: open ? near && near.target : null, you: { elev: vp.elev, azim: vp.rel } }); S.miniT = now;
       }
-      octx.drawImage(mc, 12, H - mh - 12, mw, mh);
+      octx.drawImage(mc, 12, H - mh - 12 - BOTTOM_PAD, mw, mh);
     }
     octx.font = '600 10px -apple-system,system-ui'; octx.textAlign = 'left'; octx.textBaseline = 'middle';
     const tag = arSt.src === 'gyro' ? 'AR: motion sensors only' : arSt.src === 'plate' ? 'AR: locked to the plate' : 'AR: plate + motion sensors';
-    octx.fillStyle = 'rgba(0,0,0,.78)'; const tw = octx.measureText(tag).width + 14; roundRect(octx, 12, H - mh - 36, tw, 18, 9); octx.fill();
-    octx.fillStyle = arSt.src === 'gyro' ? '#ffb020' : '#34c759'; octx.fillText(tag, 19, H - mh - 27);
+    octx.fillStyle = 'rgba(0,0,0,.78)'; const tw = octx.measureText(tag).width + 14; roundRect(octx, 12, H - mh - 36 - BOTTOM_PAD, tw, 18, 9); octx.fill();
+    octx.fillStyle = arSt.src === 'gyro' ? '#ffb020' : '#34c759'; octx.fillText(tag, 19, H - mh - 27 - BOTTOM_PAD);
   }
   const ms = performance.now() - t0; S.frameMs = S.frameMs == null ? ms : S.frameMs * 0.95 + ms * 0.05;
 }
@@ -4519,7 +4816,7 @@ function setStatus(text, cls, sub) {
 // Top-down map. You are always at the bottom, looking up at the object in the centre.
 // A spot to your left on the map is reached by walking left around the object.
 function drawMap(W, H, vp, near) {
-  const R = Math.max(52, Math.min(96, Math.min(W, H) * 0.21)), mx = W - R - 12, my = H - R - 12;
+  const R = Math.max(52, Math.min(96, Math.min(W, H) * 0.21)), mx = W - R - 12, my = H - R - 12 - BOTTOM_PAD;
   octx.fillStyle = 'rgba(12,12,14,.84)'; octx.beginPath(); octx.arc(mx, my, R + 9, 0, 7); octx.fill();
   const toXY = (elev, az) => {
     const d = (az - vp.rel) * D2R, r = R * (90 - Math.max(0, Math.min(90, elev))) / 90;
@@ -4612,12 +4909,45 @@ function flipOffer(complete) {
   const show = S.adaptive && (S.pass || 1) === 1 && !S.flipSkipped && complete;
   $('bFlip').classList.toggle('hidden', !show); $('bFlipSkip').classList.toggle('hidden', !show);
 }
+// ---- Face ID-style end of a pass: the ring is full, a check mark draws itself, then this sheet comes up.
+// First pass -> "Turn the part over" -> second ring (underside) -> "Scan complete" + export.
+const flipNext = () => S.adaptive && (S.pass || 1) === 1 && !S.flipSkipped && S.mode !== 'photo';
+function passComplete() {
+  clearTimeout(passComplete.t);
+  passComplete.t = setTimeout(() => {
+    const open = S.adaptive ? !fullDone() : S.targets.some(t => !t.taken);
+    if (S.running && S.mode === 'live' && S.doneShown && !open && !$('passSheet').classList.contains('open') && $('done').classList.contains('hidden')) showPassSheet();
+  }, 1500);
+}
+function showPassSheet() {
+  const first = flipNext(), n = S.shots.length, vis = (id, on) => $(id).classList.toggle('hidden', !on);
+  $('passTitle').textContent = first ? 'First scan complete' : 'Scan complete';
+  $('passLead').textContent = first ? 'Now turn the part over' : S.pass === 2 ? 'Top and underside are done' : `${n} photos are enough`;
+  $('passText').textContent = first
+    ? `Lay it upside down (or on its side) in the centre of the plate, then tap Continue and go around it once more, like the first time. About ${new Coverage(FLIP_RULE).plannedCount()} photos.`
+    : `${n} photos. Export the ZIP and run the reconstruction on your computer.`;
+  vis('passTurn', first); vis('bPassContinue', first); vis('bPassSkip', first); vis('bPassExport', !first);
+  $('bPassClose').textContent = first ? 'Not now' : 'Close';
+  $('exportReady5').classList.add('hidden');
+  $('passBg').classList.remove('hidden');
+  const sh = $('passSheet'); sh.classList.remove('open'); void sh.offsetWidth; sh.classList.add('open');
+}
+function closePassSheet() { $('passSheet').classList.remove('open'); $('passBg').classList.add('hidden'); }
+async function startFlip() {
+  S.pass = 2; S.flipSkipped = false; setPlan(ADAPTIVE); covRebuild(); S.nextCache = null; S.doneShown = false; S.retryAt = 0;
+  S.completeAt = null; S.ringAnim = null; S.ringModel = null; S.lastShot = performance.now() + 1500;   // a moment to put the part down
+  await saveSession(); $('done').classList.add('hidden'); closePassSheet(); flipOffer(false); renderRings();
+  say('Second scan: the underside', 3000);
+}
+$('bPassContinue').onclick = startFlip;
+$('bPassSkip').onclick = async () => { S.flipSkipped = true; await saveSession(); flipOffer(false); showPassSheet(); };
+$('bPassExport').onclick = () => exportZip($('exportReady5'));
+$('bPassDetails').onclick = () => { closePassSheet(); showDone(); };
+$('bPassClose').onclick = closePassSheet;
+$('passBg').onclick = closePassSheet;
 $('bFlip').onclick = async () => {
   const ok = await askConfirm('Scan the underside: turn the part onto its side or upside down, put it back in the centre of the plate, then tap Continue. Only the views the first pass could not see are needed (about 20 photos).', 'Continue');
-  if (!ok) return;
-  S.pass = 2; S.flipSkipped = false; setPlan(ADAPTIVE); covRebuild(); S.nextCache = null; S.doneShown = false; S.retryAt = 0;
-  await saveSession(); $('done').classList.add('hidden'); flipOffer(false);
-  say('Underside pass: walk around once low, then once at 45°', 3500);
+  if (ok) startFlip();
 };
 $('bFlipSkip').onclick = async () => { S.flipSkipped = true; await saveSession(); flipOffer(false); say('Underside skipped. Export the ZIP.', 2500); };
 $('bDoneExport').onclick = () => exportZip($('exportReady2'));
@@ -4635,6 +4965,9 @@ $('bRetake').onclick = async () => {
 };
 
 // ------------------------------------------------------------------ buttons
+$('bHeat').onclick = () => { UI.heat = !UI.heat; LS.set('heat', UI.heat); setUi(); };
+$('bInfo').onclick = () => { UI.details = !UI.details; setUi(); };
+$('bDetail').onclick = () => { UI.detail = !UI.detail; LS.set('detail', UI.detail); closeSheet(); setUi(); };
 $('bPause').onclick = () => { S.paused = !S.paused; $('bPause').textContent = S.paused ? 'Resume' : 'Pause'; $('bPause').classList.toggle('on', S.paused); };
 $('bShot').onclick = () => {
   if (!S.vp || S.busy) return;
@@ -4707,7 +5040,7 @@ $('bExport').onclick = () => exportZip($('exportReady'));
 let exporting = false;
 async function exportZip(readyBox) {
   if (exporting) return; exporting = true;
-  const btns = [$('bExport'), $('bDoneExport'), $('bExportStart'), $('pmExport')];
+  const btns = [$('bExport'), $('bDoneExport'), $('bExportStart'), $('pmExport'), $('bPassExport')];
   const labels = btns.map(b => b.textContent);
   btns.forEach(b => { b.textContent = 'Packing…'; b.disabled = true; });
   try {
