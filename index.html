@@ -3007,7 +3007,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = {
   CONF_DEFAULT, confLevel, confScore, viewSees, Confidence, heatRGB, orbitView, pickNext,
 };
 
-const BUILD_ID = 'c4127546';
+const BUILD_ID = '2f96f6f9';
 const COVERAGE_RULE_EMBEDDED = {"version":"study-1","status":"Validated: part_100_lowres (real chain, 1920 px) and part_100 full res (4032 px, --quality high settings). See study/RESULTS.md.","note":"Stop rule for parts up to 10 cm (about 57 photos). The capture is complete when, in each elevation band, the largest azimuth gap between neighbouring photos is <= max_gap_deg + gap_slack_deg, and >= top.count top views (elevation >= min_elev_deg, >= min_sep_deg apart in azimuth) exist. Elevation/azimuth = camera direction as seen from the part centre. Photos between bands do not count. Evidence: study/RESULTS.md.","rings":[{"elev_deg":12,"max_gap_deg":20,"elev_tol_deg":7,"purpose":"vertical walls; low photos need close neighbours to keep their plate corners (camera accuracy)"},{"elev_deg":50,"max_gap_deg":16,"elev_tol_deg":10,"purpose":"walls of deep holes/bores (seen only from the opposite side at 45-60 deg)"},{"elev_deg":70,"max_gap_deg":31,"elev_tol_deg":9,"purpose":"hole bottoms, tops, upper wall edges"}],"top":{"min_elev_deg":80,"count":3,"min_sep_deg":90},"plan_margin_deg":1,"accept_frac":0.7,"gap_slack_deg":5,"expected_photos":57,"minimum_photos_no_deep_holes":{"note":"Parts WITHOUT holes/pockets deeper than ~0.7 x their diameter: the 50 deg ring may use max_gap_deg 31 and the 70 deg ring 61 (= 18+12+6+3 = 39 photos): mesh 0.065 mm RMS, walls 0.026 mm, but a D12 x 14 bore came out 0.24 mm undersize. The app cannot know the part, so this is only for a user-selected 'no deep holes' mode.","rings":[{"elev_deg":12,"max_gap_deg":20,"elev_tol_deg":7},{"elev_deg":50,"max_gap_deg":31,"elev_tol_deg":10},{"elev_deg":70,"max_gap_deg":61,"elev_tol_deg":9}],"top":{"min_elev_deg":80,"count":3,"min_sep_deg":90},"expected_photos":39},"online_check":{"note":"Equivalent sector form (camera directions only, no reconstruction), validated in RESULTS.md: all passing plans meet every line, every failing plan misses at least one.","low_band_deg":[5,25],"low_max_gap_deg":25,"deep_wall_band_deg":[40,62],"deep_wall_min_photos_within_pm35deg_of_every_azimuth":4,"deep_wall_max_gap_deg":21,"high_band_deg":[62,80],"high_max_gap_deg":36,"top_min_elev_deg":80,"top_min_count":3},"measured_on_synthetic_jittered_captures":{"b57_pass":{"low_gap":23.4,"mid_gap":20.4,"deep_sector35_min":4,"high_gap":35.0,"top_n":3},"s39t_fail_bore":{"low_gap":23.4,"mid_gap":34.2,"deep_sector35_min":2,"high_gap":65.0,"top_n":3},"s43t_fail_bore_cams":{"low_gap":34.3,"mid_gap":34.2,"deep_sector35_min":2,"high_gap":65.0,"top_n":3},"s40_fail_no_top":{"low_gap":34.3,"mid_gap":34.2,"high_gap":65.0,"top_n":0},"b51_pass_mesh_marginal_cams":{"low_gap":34.3,"mid_gap":20.4,"high_gap":35.0,"top_n":3,"note":"full res: pass (cams 0.0025 mm); 1920 px: one camera 1.07 mm off"}},"lean_51":{"note":"Validated at full resolution only: low ring with 30 deg gaps (12+24+12+3 = 51 photos): full res mesh 0.031 mm RMS, cams 0.0025 mm; at 1920 px one low camera ended 1.07 mm off (mesh still 0.046 mm). Use only for full-resolution photos; becomes safe at any resolution once plate.py re-gates corners after plate BA (NOTES/request_plate.md).","rings":[{"elev_deg":12,"max_gap_deg":30,"elev_tol_deg":7},{"elev_deg":50,"max_gap_deg":16,"elev_tol_deg":10},{"elev_deg":70,"max_gap_deg":31,"elev_tol_deg":9}],"top":{"min_elev_deg":80,"count":3,"min_sep_deg":90},"gap_slack_deg":5,"expected_photos":51},"flip_pass":{"version":"flip-1","note":"Flip pass (underside): one low ring at 30\u00b0 steps + one 45\u00b0 ring at 45\u00b0 steps (~20 photos).","rings":[{"elev_deg":15,"max_gap_deg":30,"elev_tol_deg":8},{"elev_deg":45,"max_gap_deg":45,"elev_tol_deg":10}],"top":{"count":0}}};
 
 </script>
@@ -3517,7 +3517,7 @@ function saveSession() {
 // ------------------------------------------------------------------ small UI helpers
 // confirm() is ignored inside sandboxed frames: use an in-page dialog there
 function askConfirm(text, yes = 'Delete') {
-  if (!IN_FRAME) return Promise.resolve(confirm(text));
+  // always the in-page dialog: a native confirm() on iOS Safari interrupts the camera and the preview stays frozen
   return new Promise(res => {
     $('askText').textContent = text; $('askYes').textContent = yes; $('ask').classList.remove('hidden');
     const done = v => { $('ask').classList.add('hidden'); $('askYes').onclick = $('askNo').onclick = null; res(v); };
@@ -3699,6 +3699,30 @@ async function playVideo(stream) {
   await new Promise(r => { if (video.videoWidth) r(); else { video.onloadedmetadata = () => r(); setTimeout(r, 3000); } });
   VF.t0 = performance.now(); VF.n = 0; countFrames();
 }
+// Frame watchdog: iOS can freeze the preview (dialogs, interruptions, track mute). If no new video frame arrives
+// for 1.5 s, try play(); if that doesn't help within 3 s, reopen the camera.
+let wdTimer = null, wdBusy = false, wdStaleSince = 0;
+function startFrameWatchdog() {
+  if (wdTimer) return;
+  wdTimer = setInterval(async () => {
+    if (!S.running || document.hidden || wdBusy || S.mode === 'photo') { wdStaleSince = 0; return; }
+    const now = performance.now();
+    const stale = video.paused || (video.requestVideoFrameCallback ? (VF.last && now - VF.last > 1500) : false) || (S.track && (S.track.readyState === 'ended' || S.track.muted));
+    if (!stale) { wdStaleSince = 0; return; }
+    if (!wdStaleSince) wdStaleSince = now;
+    wdBusy = true;
+    try {
+      if (now - wdStaleSince < 3000 && !(S.track && S.track.readyState === 'ended')) {
+        try { await withTimeout(video.play(), 1500, 'video.play()'); } catch (e) {}
+        DIAG.set('frame watchdog', 'warn', 'preview stalled, resumed play()');
+      } else {
+        DIAG.set('frame watchdog', 'warn', 'preview stalled, reopening camera');
+        try { await startCamera(null); say('Camera restarted'); } catch (e) { say('Camera could not restart: ' + e.message + ' (tap to retry)', 5000); }
+        wdStaleSince = 0;
+      }
+    } finally { wdBusy = false; }
+  }, 700);
+}
 async function startCamera(firstStream) {
   let stream = firstStream || null;
   const wanted = $('cam').value;
@@ -3721,6 +3745,7 @@ async function startCamera(firstStream) {
   }
   if (S.track && S.track !== stream.getVideoTracks()[0]) S.track.stop();
   S.track = stream.getVideoTracks()[0];
+  try { S.track.addEventListener('unmute', () => { video.play().catch(() => {}); }); } catch (e) {}
   await maximizeResolution(S.track);
   await playVideo(stream);
   S.camLabel = S.track.label || '';
@@ -3974,6 +3999,7 @@ async function begin(mode) {   // mode: 'new' | 'continue'
     if (S.needAnchor) askAnchor(RESUME_TEXT); else $('banner').classList.add('hidden');
     renderRings();
     S.running = true; S.paused = false; requestAnimationFrame(loop);
+    startFrameWatchdog();
     startAnalysis();
     DIAG.set('live view', 'ok', 'running');
     setTimeout(() => {   // a few seconds in: no orientation or no frames = say so (and offer the diagnostics)

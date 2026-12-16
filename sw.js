@@ -2,7 +2,7 @@
 // Network first (so updates arrive at once), cache only as the offline fallback. Photos are never cached here
 // (they live in IndexedDB). Versioned cache per build; old caches are deleted on activate.
 // Escape hatch: open the page with ?nosw=1 (unregisters this worker and drops its caches).
-const CACHE = 'dome-capture-c4127546';
+const CACHE = 'dome-capture-2f96f6f9';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png', './favicon.png'];
 
 self.addEventListener('install', e => {
